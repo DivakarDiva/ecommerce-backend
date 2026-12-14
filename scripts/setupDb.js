@@ -31,6 +31,7 @@ async function setupDatabase() {
       port,
       user,
       password,
+      ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
       multipleStatements: true
     });
 

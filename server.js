@@ -26,6 +26,9 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:3000';
 
+// Trust reverse proxy (required for express-rate-limit on Vercel/Render)
+app.set('trust proxy', 1);
+
 // Security Headers with Helmet
 app.use(
   helmet({
@@ -78,7 +81,15 @@ if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'));
 }
 
-// Health Check API
+// Root & Health Check APIs
+app.get('/', (req, res) => {
+  res.status(200).json({
+    status: 'online',
+    appName: 'ShopSphere E-Commerce API',
+    healthCheck: '/api/health'
+  });
+});
+
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'online',
@@ -100,8 +111,8 @@ app.use('/api/reviews', reviewRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-// Start HTTP Server
-if (process.env.NODE_ENV !== 'test') {
+// Start HTTP Server (skipped in serverless environments like Vercel)
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`\n=================================================`);
     console.log(`  ShopSphere Server running on port ${PORT}`);
