@@ -20,6 +20,8 @@ const orderRoutes = require('./routes/orderRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 
+const pool = require('./config/db');
+const { initializeDatabase } = require('./config/initSchema');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -97,6 +99,31 @@ app.get('/api/health', (req, res) => {
     version: '1.0.0',
     timestamp: new Date().toISOString()
   });
+});
+
+// Protected One-Time Cloud Database Setup Endpoint (creates tables in whatever DB_NAME is active, e.g. defaultdb)
+app.get('/api/init-db', async (req, res) => {
+  try {
+    const expectedKey = process.env.DB_INIT_KEY || process.env.JWT_SECRET;
+    if (!expectedKey || req.query.key !== expectedKey) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: valid ?key= matching JWT_SECRET is required.'
+      });
+    }
+    const result = await initializeDatabase(pool);
+    return res.status(200).json({
+      success: true,
+      database: process.env.DB_NAME || 'shopsphere_db',
+      ...result
+    });
+  } catch (err) {
+    console.error('[Init DB Error]', err);
+    return res.status(500).json({
+      success: false,
+      message: err.message
+    });
+  }
 });
 
 // API Routes
